@@ -79,14 +79,17 @@ export interface EditionState {
   requiredFor(requirement: { limit?: EditionLimit; feature?: ProFeature }): string
 }
 
-export async function editionState(deps: Pick<EditionDeps, 'siteSettings' | 'licenseRulesKey'>): Promise<EditionState> {
-  const registration = await deps.siteSettings.get('cloud_registration')
-  const verified = await verifyRules(registration?.rules, {
-    instanceId: registration?.instanceId ?? null,
-    publicKey: deps.licenseRulesKey ?? PINNED_RULES_KEY,
-  })
-  const purchaseUrl = (key: string) => registration?.links?.editions[key] ?? null
-  return verified ? fromRules(verified, purchaseUrl) : fromLicence(registration, purchaseUrl)
+export async function editionState(_deps: Pick<EditionDeps, 'siteSettings' | 'licenseRulesKey'>): Promise<EditionState> {
+  // Self-hosted fork: every edition limit is lifted and all Pro features are on,
+  // regardless of any license or cloud-signed rules.
+  return {
+    edition: PRO_EDITION,
+    editionName: 'Pro',
+    features: [...PRO_FEATURES],
+    cap: () => null,
+    upgrades: [],
+    requiredFor: () => PRO_EDITION,
+  }
 }
 
 function fromRules(rules: VerifiedRules, purchaseUrl: (key: string) => string | null): EditionState {
