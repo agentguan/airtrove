@@ -156,7 +156,9 @@ export function searchParams(manifest: AnynabManifest, input: IndexerSearchInput
   const honoured = manifest.searches[kind]
   if (!honoured) return null
   // [spec: indexing/anynab/searched-by-every-name]
-  if (input.alternateName && honoured.includes(NAME_FIELDS[kind])) return null
+  // Share addons may keyword-search q alone and ignore the name list, so a
+  // cloud-share search still runs under each alternate name (e.g. 死神).
+  if (input.alternateName && input.protocol !== 'cloudshare' && honoured.includes(NAME_FIELDS[kind])) return null
   const fields = Object.entries(searchFields(input)).filter(
     ([name, value]) => value !== undefined && value !== '' && honoured.includes(name),
   )
