@@ -377,6 +377,33 @@ describe('Anynab search by every name [spec: indexing/anynab/searched-by-every-n
     expect(searches).toHaveLength(1)
   })
 
+  it('searches cloud shares for a series by name alone, without the season', async () => {
+    const { base, requests } = fakeAddon({
+      manifest: manifestOf({ searches: { tv: ['q', 'title', 'season', 'episode', 'provider'] } }),
+    })
+    await searchIndexersInPriority(
+      depsWith([addonRow(base)]),
+      [
+        {
+          query: 'Bleach S01',
+          intent: { kind: 'tv', title: 'Bleach', season: 1 },
+          title: 'Bleach',
+          names: ['Bleach', '死神'],
+          protocol: 'cloudshare',
+        },
+      ],
+      () => null,
+    )
+    const searches = requests
+      .filter(({ url }) => url.pathname === '/anynab/releases')
+      .map(({ url }) => url.searchParams)
+    expect(searches).toHaveLength(1)
+    expect(searches[0].get('q')).toBe('Bleach')
+    expect(searches[0].getAll('title')).toEqual(['Bleach', '死神'])
+    expect(searches[0].get('season')).toBeNull()
+    expect(searches[0].get('episode')).toBeNull()
+  })
+
   it('searches under another name an addon that does not honour names', async () => {
     const { base, requests } = fakeAddon({
       manifest: manifestOf({ searches: { movie: ['q', 'tmdbId'] } }),

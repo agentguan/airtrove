@@ -180,8 +180,11 @@ function searchFields(input: IndexerSearchInput): Record<string, string | number
   const named = intent && 'title' in intent ? intent : undefined
   const names = (own: string | undefined) => (own ? uniqueStrings([own, ...(input.names ?? [])]) : undefined)
   const imdbId = input.imdbId ? (input.imdbId.startsWith('tt') ? input.imdbId : `tt${input.imdbId}`) : undefined
+  // Cloud-share channels title whole-series packs without season markers
+  // (e.g. 死神 全366集), so a season-scoped share search matches nothing.
+  const shareTv = input.protocol === 'cloudshare' && named?.kind === 'tv'
   return {
-    q: input.query,
+    q: shareTv ? named.title : input.query,
     imdbId,
     tmdbId: input.tmdbId,
     tvdbId: input.tvdbId,
@@ -190,8 +193,8 @@ function searchFields(input: IndexerSearchInput): Record<string, string | number
     isbn: input.isbn,
     title: names(named?.kind === 'movie' || named?.kind === 'tv' ? named.title : input.title),
     year: input.year,
-    season: named?.kind === 'tv' ? named.season : undefined,
-    episode: named?.kind === 'tv' ? named.episode : undefined,
+    season: named?.kind === 'tv' && !shareTv ? named.season : undefined,
+    episode: named?.kind === 'tv' && !shareTv ? named.episode : undefined,
     artist: named?.kind === 'album' || named?.kind === 'song' ? named.artist : undefined,
     album: names(named?.kind === 'album' ? named.title : undefined),
     track: names(named?.kind === 'song' ? named.title : undefined),
